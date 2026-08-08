@@ -59,11 +59,6 @@
                     <p class="text-sm text-slate-500 mt-1">Aplikasi Kelola & Pelunasan Hutang</p>
                 </div>
 
-                <!-- API Warning Box -->
-                <div id="apiWarning" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl">
-                    ⚠️ <b>Peringatan API URL:</b> Silakan isi <code>API_URL</code> pada file <code>index.html</code> dengan URL Web App dari Google Apps Script Anda.
-                </div>
-
                 <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username / Email</label>
@@ -570,7 +565,6 @@
         // ==========================================
         // CONFIGURATION & GLOBAL STATE
         // ==========================================
-        // URL Google Apps Script Web App Anda
         const API_URL = "https://script.google.com/macros/s/AKfycbwEu12CKNVAr906KvDoeHthnEnHcuaI5dj7klwiK54fJeZbAigWdGii3wA0y_zfR5qbBQ/exec";
 
         let currentUser = JSON.parse(localStorage.getItem('lunasku_user')) || null;
@@ -589,12 +583,6 @@
 
         // Fetch API dengan Penanganan Redirect & Error Khas Apps Script
         async function fetchAPI(action, payload = {}) {
-            if (API_URL.includes("placeholder_ganti_url")) {
-                document.getElementById('apiWarning').classList.remove('hidden');
-                showToast("Silakan isi API_URL Google Apps Script Anda!", "error");
-                return { success: false, message: "API URL belum dikonfigurasi." };
-            }
-
             showLoading(true);
             payload.idUser = currentUser ? currentUser.idUser : null;
 
@@ -606,16 +594,15 @@
                     redirect: 'follow'
                 });
 
+                const textData = await response.text();
                 showLoading(false);
 
-                // Mengambil teks mentah untuk memeriksa apakah server mengembalikan HTML Error
-                const textData = await response.text();
                 let result;
                 try {
                     result = JSON.parse(textData);
                 } catch (parseError) {
                     console.error("Server HTML Response Error:", textData);
-                    showToast("Server Apps Script mengembalikan HTML Error. Pastikan 'Who has access' diset ke 'Anyone' dan Apps Script dibuat via Ekstensi Google Sheet.", "error");
+                    showToast("Server mengembalikan error HTML. Pastikan deployment di-set ke 'Anyone'.", "error");
                     return { success: false, message: "Response bukan JSON valid" };
                 }
 
@@ -627,7 +614,7 @@
             } catch (error) {
                 showLoading(false);
                 console.error("Fetch Error:", error);
-                showToast("Gagal terhubung ke Google Apps Script. Pastikan Web App diset ke 'Anyone'.", "error");
+                showToast("Gagal terhubung ke server. Periksa koneksi internet Anda.", "error");
                 return { success: false, message: "Network Error" };
             }
         }
@@ -637,11 +624,6 @@
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            
-            if (API_URL.includes("placeholder_ganti_url")) {
-                document.getElementById('apiWarning').classList.remove('hidden');
-            }
-
             checkAuth();
             
             const today = new Date().toISOString().split('T')[0];
