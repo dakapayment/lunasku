@@ -61,7 +61,7 @@
 
                 <!-- API Warning Box -->
                 <div id="apiWarning" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl">
-                    ⚠️ <b>Peringatan API URL:</b> Silakan isi <code>API_URL</code> pada file <code>index.html</code> dengan URL Web App dari Google Apps Script Anda.
+                    ⚠️ <b>Peringatan API URL:</b> Silakan pastikan Web App Google Apps Script Anda diset ke akses <i>Anyone</i>.
                 </div>
 
                 <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-4">
@@ -570,8 +570,8 @@
         // ==========================================
         // CONFIGURATION & GLOBAL STATE
         // ==========================================
-        // PASTI KAN UNTUK MENGGANTI URL DI BAWAH INI DENGAN URL APPS SCRIPT ANDA
-        const API_URL = "https://script.google.com/macros/s/AKfycbwqd_placeholder_ganti_url_di_sini/exec";
+        // URL WEB APP GOOGLE APPS SCRIPT LUNASKU (VERSI PRODUCTION /EXEC)
+        const API_URL = "https://script.google.com/macros/s/AKfycbzAfQuXre4h1oYW0WnVpwatTQ4TmCVE8Q9J_3qBZ8zj/exec";
 
         let currentUser = JSON.parse(localStorage.getItem('lunasku_user')) || null;
         let chartInstance = null;
@@ -628,7 +628,7 @@
         }
 
         // ==========================================
-        // INITIALIZATION
+        // INITIALIZATION & AUTH
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
@@ -711,7 +711,7 @@
         }
 
         // ==========================================
-        // DASHBOARD
+        // DASHBOARD LOGIC
         // ==========================================
         async function loadDashboardData() {
             const res = await fetchAPI('getDashboard');
@@ -788,7 +788,7 @@
         }
 
         // ==========================================
-        // DATA HUTANG & DETAIL
+        // DATA HUTANG & DETAIL LOGIC
         // ==========================================
         async function loadHutangList() {
             const res = await fetchAPI('getHutangList');
@@ -1016,7 +1016,7 @@
         }
 
         // ==========================================
-        // RIWAYAT PEMBAYARAN
+        // RIWAYAT PEMBAYARAN LOGIC
         // ==========================================
         async function loadRiwayatPembayaran() {
             const res = await fetchAPI('getRiwayatPembayaran');
