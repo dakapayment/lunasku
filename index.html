@@ -61,7 +61,7 @@
 
                 <!-- API Warning Box -->
                 <div id="apiWarning" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl">
-                    ⚠️ <b>Peringatan API URL:</b> Silakan pastikan Web App Google Apps Script Anda diset ke akses <i>Anyone</i>.
+                    ⚠️ <b>Peringatan API URL:</b> Silakan isi <code>API_URL</code> pada file <code>index.html</code> dengan URL Web App dari Google Apps Script Anda.
                 </div>
 
                 <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-4">
@@ -570,8 +570,8 @@
         // ==========================================
         // CONFIGURATION & GLOBAL STATE
         // ==========================================
-        // URL WEB APP GOOGLE APPS SCRIPT LUNASKU (VERSI PRODUCTION /EXEC)
-        const API_URL = "https://script.google.com/macros/s/AKfycbzAfQuXre4h1oYW0WnVpwatTQ4TmCVE8Q9J_3qBZ8zj/exec";
+        // PASTI KAN UNTUK MENGGANTI URL DI BAWAH INI DENGAN URL APPS SCRIPT ANDA
+        const API_URL = "https://script.google.com/macros/s/AKfycbwqd_placeholder_ganti_url_di_sini/exec";
 
         let currentUser = JSON.parse(localStorage.getItem('lunasku_user')) || null;
         let chartInstance = null;
@@ -608,11 +608,16 @@
 
                 showLoading(false);
 
-                if (!response.ok) {
-                    throw new Error(`Server status: ${response.status}`);
+                // Mengambil teks mentah untuk memeriksa apakah server mengembalikan HTML Error
+                const textData = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(textData);
+                } catch (parseError) {
+                    console.error("Server HTML Response Error:", textData);
+                    showToast("Server Apps Script mengembalikan HTML Error. Pastikan 'Who has access' diset ke 'Anyone' dan Apps Script dibuat via Ekstensi Google Sheet.", "error");
+                    return { success: false, message: "Response bukan JSON valid" };
                 }
-
-                const result = await response.json();
 
                 if (!result.success && result.message === "Sesi tidak valid.") {
                     logout();
@@ -622,13 +627,13 @@
             } catch (error) {
                 showLoading(false);
                 console.error("Fetch Error:", error);
-                showToast("Tidak dapat terhubung ke server Google Apps Script. Pastikan Web App diset ke 'Anyone'.", "error");
+                showToast("Gagal terhubung ke Google Apps Script. Pastikan Web App diset ke 'Anyone'.", "error");
                 return { success: false, message: "Network Error" };
             }
         }
 
         // ==========================================
-        // INITIALIZATION & AUTH
+        // INITIALIZATION
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
@@ -711,7 +716,7 @@
         }
 
         // ==========================================
-        // DASHBOARD LOGIC
+        // DASHBOARD
         // ==========================================
         async function loadDashboardData() {
             const res = await fetchAPI('getDashboard');
@@ -788,7 +793,7 @@
         }
 
         // ==========================================
-        // DATA HUTANG & DETAIL LOGIC
+        // DATA HUTANG & DETAIL
         // ==========================================
         async function loadHutangList() {
             const res = await fetchAPI('getHutangList');
@@ -1016,7 +1021,7 @@
         }
 
         // ==========================================
-        // RIWAYAT PEMBAYARAN LOGIC
+        // RIWAYAT PEMBAYARAN
         // ==========================================
         async function loadRiwayatPembayaran() {
             const res = await fetchAPI('getRiwayatPembayaran');
