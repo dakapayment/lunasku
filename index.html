@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LunasKu - Kelola & Pelunasan Hutang</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: '#1565C0',
+                            dark: '#0D47A1',
+                            light: '#E3F2FD'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #F8FAFC;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- APPS CONTAINER -->
+    <div id="app" class="pb-20 md:pb-0 md:pl-64 min-h-screen flex flex-col">
+
+        <!-- LOGIN VIEW -->
+        <div id="loginView" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 md:p-8 relative overflow-hidden">
+                <div class="text-center mb-6">
+                    <div class="inline-flex p-3 rounded-2xl bg-primary-light text-primary mb-3">
+                        <i data-lucide="wallet" class="w-8 h-8"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-slate-800">LunasKu</h1>
+                    <p class="text-sm text-slate-500 mt-1">Aplikasi Kelola & Pelunasan Hutang</p>
+                </div>
+
+                <!-- API Warning Box -->
+                <div id="apiWarning" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl">
+                    ⚠️ <b>Peringatan API URL:</b> Silakan isi <code>API_URL</code> pada file <code>index.html</code> dengan URL Web App dari Google Apps Script Anda.
+                </div>
+
+                <form id="formLogin" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username / Email</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-5 h-5 absolute left-3 top-3 text-slate-400"></i>
+                            <input type="text" id="loginUsername" required placeholder="Masukkan username"
+                                class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-5 h-5 absolute left-3 top-3 text-slate-400"></i>
+                            <input type="password" id="loginPassword" required placeholder="Masukkan password"
+                                class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnLoginSubmit"
+                        class="w-full py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-xl shadow-lg shadow-primary/30 transition duration-200 flex justify-center items-center gap-2">
+                        <span>Masuk</span>
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center text-xs text-slate-400">
+                    Gunakan <b>admin</b> / <b>123456</b> atau <b>imam</b> / <b>123456</b>
+                </div>
+            </div>
+        </div>
+
+        <!-- DESKTOP SIDEBAR -->
+        <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 fixed left-0 top-0 bottom-0 z-30">
+            <div class="p-6 flex items-center gap-3 border-b border-slate-100">
+                <div class="p-2 bg-primary text-white rounded-xl">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-slate-800 text-lg leading-none">LunasKu</h2>
+                    <span class="text-xs text-slate-400">Finensial Bebas Hutang</span>
+                </div>
+            </div>
+
+            <nav class="p-4 space-y-1 flex-1">
+                <button onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition" data-tab="dashboard">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                </button>
+                <button onclick="switchTab('hutang')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition" data-tab="hutang">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i> Data Hutang
+                </button>
+                <button onclick="switchTab('kalkulator')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition" data-tab="kalkulator">
+                    <i data-lucide="calculator" class="w-5 h-5"></i> Kalkulator
+                </button>
+                <button onclick="switchTab('riwayat')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition" data-tab="riwayat">
+                    <i data-lucide="history" class="w-5 h-5"></i> Riwayat
+                </button>
+                <button onclick="switchTab('akun')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-50 transition" data-tab="akun">
+                    <i data-lucide="user" class="w-5 h-5"></i> Akun
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-100">
+                <button onclick="logout()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-red-50 text-red-600 font-medium rounded-xl hover:bg-red-100 transition text-sm">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                </button>
+            </div>
+        </aside>
+
+        <!-- HEADER -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 md:px-8 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-primary text-white rounded-xl md:hidden">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm md:text-base font-semibold text-slate-800" id="userGreeting">Halo, User</h2>
+                    <p class="text-xs text-slate-400">Pantau pelunasan hutangmu di sini</p>
+                </div>
+            </div>
+
+            <button onclick="logout()" class="hidden md:flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-red-600 transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+            </button>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto">
+
+            <!-- TAB: DASHBOARD -->
+            <section id="tabDashboard" class="tab-content space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Total Hutang</span>
+                            <div class="p-2 bg-red-50 text-red-500 rounded-lg"><i data-lucide="circle-dollar-sign" class="w-4 h-4"></i></div>
+                        </div>
+                        <h3 class="text-lg md:text-xl font-bold text-slate-800" id="dashTotalHutang">Rp0</h3>
+                    </div>
+
+                    <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Sudah Dibayar</span>
+                            <div class="p-2 bg-emerald-50 text-emerald-500 rounded-lg"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+                        </div>
+                        <h3 class="text-lg md:text-xl font-bold text-slate-800" id="dashTotalDibayar">Rp0</h3>
+                    </div>
+
+                    <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Sisa Hutang</span>
+                            <div class="p-2 bg-amber-50 text-amber-500 rounded-lg"><i data-lucide="clock" class="w-4 h-4"></i></div>
+                        </div>
+                        <h3 class="text-lg md:text-xl font-bold text-slate-800" id="dashSisaHutang">Rp0</h3>
+                    </div>
+
+                    <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-semibold text-slate-400 uppercase">Hutang Aktif</span>
+                            <div class="p-2 bg-blue-50 text-primary rounded-lg"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                        </div>
+                        <h3 class="text-lg md:text-xl font-bold text-slate-800" id="dashJumlahHutang">0</h3>
+                    </div>
+                </div>
+
+                <!-- Chart & Insights -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Chart -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2">
+                        <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-5 h-5 text-primary"></i> Ringkasan Hutang
+                        </h4>
+                        <div class="h-64 flex justify-center items-center">
+                            <canvas id="debtChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Insights Card -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                        <h4 class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i> Insight Pelunasan
+                        </h4>
+
+                        <div class="p-4 bg-slate-50 rounded-xl space-y-1">
+                            <span class="text-xs text-slate-400">Progress Pelunasan</span>
+                            <div class="flex items-center gap-2">
+                                <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                                    <div id="dashProgressBar" class="bg-primary h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-primary" id="dashProgressText">0%</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1" id="dashInsightText">Hutang kamu telah berkurang 0%.</p>
+                        </div>
+
+                        <div class="p-4 bg-red-50 border border-red-100 rounded-xl">
+                            <span class="text-xs font-semibold text-red-600 uppercase">Hutang Terbesar</span>
+                            <p class="text-sm font-bold text-slate-800 mt-0.5" id="dashHutangTerbesar">-</p>
+                            <p class="text-xs text-red-500 font-semibold mt-1" id="dashHutangTerbesarNominal">Rp0</p>
+                        </div>
+
+                        <div class="p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                            <span class="text-xs font-semibold text-amber-600 uppercase">Jatuh Tempo Terdekat</span>
+                            <p class="text-sm font-bold text-slate-800 mt-0.5" id="dashJatuhTempoNama">-</p>
+                            <p class="text-xs text-amber-600 mt-0.5" id="dashJatuhTempoTgl">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Active Debts -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-bold text-slate-800">Daftar Hutang Terbaru</h4>
+                        <button onclick="switchTab('hutang')" class="text-xs font-semibold text-primary hover:underline">Lihat Semua</button>
+                    </div>
+                    <div id="recentHutangContainer" class="space-y-3">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: DATA HUTANG -->
+            <section id="tabHutang" class="tab-content hidden space-y-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">Daftar Hutang</h3>
+                        <p class="text-xs text-slate-400">Kelola semua pinjaman dan status pelunasannya</p>
+                    </div>
+                    <button onclick="openModalAddHutang()" class="px-4 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-xl font-medium text-sm flex items-center gap-2 shadow-sm transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Hutang
+                    </button>
+                </div>
+
+                <div id="hutangListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Dynamic Items -->
+                </div>
+            </section>
+
+            <!-- TAB: DETAIL HUTANG -->
+            <section id="tabDetailHutang" class="tab-content hidden space-y-6">
+                <button onclick="switchTab('hutang')" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Hutang
+                </button>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+                    <div class="flex justify-between items-start border-b border-slate-100 pb-4">
+                        <div>
+                            <span id="detailStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-700">AKTIF</span>
+                            <h2 class="text-2xl font-bold text-slate-800 mt-2" id="detailNamaPemberi">-</h2>
+                            <p class="text-sm text-slate-500" id="detailKeterangan">-</p>
+                        </div>
+                        <button onclick="openModalBayar()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-sm flex items-center gap-2 shadow-sm transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Bayar Hutang
+                        </button>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm font-semibold">
+                            <span class="text-slate-500">Progress Pelunasan</span>
+                            <span class="text-primary" id="detailProgressText">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                            <div id="detailProgressBar" class="bg-primary h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-400">
+                            <span>Total Dibayar: <b class="text-slate-700" id="detailTotalDibayar">Rp0</b></span>
+                            <span>Sisa: <b class="text-slate-700" id="detailSisaHutang">Rp0</b></span>
+                        </div>
+                    </div>
+
+                    <!-- Detail Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl">
+                        <div>
+                            <span class="text-xs text-slate-400">Jumlah Awal</span>
+                            <p class="font-bold text-slate-800" id="detailJumlahAwal">Rp0</p>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400">Tanggal Hutang</span>
+                            <p class="font-bold text-slate-800" id="detailTanggalHutang">-</p>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400">Jatuh Tempo</span>
+                            <p class="font-bold text-slate-800" id="detailJatuhTempo">-</p>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-400">Catatan</span>
+                            <p class="font-bold text-slate-800 truncate" id="detailCatatan">-</p>
+                        </div>
+                    </div>
+
+                    <!-- Riwayat Pembayaran Hutang Ini -->
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-3">Riwayat Pembayaran Hutang Ini</h4>
+                        <div id="detailRiwayatBayarList" class="space-y-2">
+                            <!-- Dynamic -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: KALKULATOR & SIMULASI -->
+            <section id="tabKalkulator" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <h3 class="text-xl font-bold text-slate-800 mb-1">Kalkulator Pelunasan</h3>
+                    <p class="text-xs text-slate-400 mb-6">Hitung estimasi pelunasan hutang berdasarkan skenario kemampuan bayarmu</p>
+
+                    <!-- Form Input -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Sisa Hutang (Rp)</label>
+                            <input type="number" id="calcSisaHutang" placeholder="5000000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Mode Kalkulasi</label>
+                            <select id="calcMode" onchange="toggleCalcInputs()" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20">
+                                <option value="mode1">Mode 1: Cicilan Bulanan</option>
+                                <option value="mode2">Mode 2: Target Waktu (Bulan)</option>
+                                <option value="mode3">Mode 3: Cicilan Mingguan</option>
+                                <option value="mode4">Mode 4: Cicilan Harian</option>
+                            </select>
+                        </div>
+                        <div id="calcInputValWrapper">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" id="calcInputLabel">Nominal Cicilan / Bulan</label>
+                            <input type="number" id="calcInputVal" placeholder="500000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20">
+                        </div>
+                    </div>
+
+                    <button onclick="hitungKalkulator()" class="w-full py-3 bg-primary text-white rounded-xl font-bold text-sm shadow-md shadow-primary/30 hover:bg-primary-dark transition">Hitung Estimasi</button>
+
+                    <!-- Result Box -->
+                    <div id="calcResultBox" class="hidden mt-6 p-4 bg-primary-light border border-blue-200 rounded-xl text-center">
+                        <span class="text-xs font-semibold uppercase text-primary">Hasil Estimasi</span>
+                        <h2 class="text-2xl font-bold text-primary-dark mt-1" id="calcResultText">-</h2>
+                    </div>
+                </div>
+
+                <!-- SIMULASI PELUNASAN -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                    <h3 class="text-xl font-bold text-slate-800">Simulasi Pelunasan Rinci</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Sisa Hutang</label>
+                            <input type="number" id="simSisaHutang" placeholder="5000000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kemampuan Bayar / Bulan</label>
+                            <input type="number" id="simCicilan" placeholder="750000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai</label>
+                            <input type="date" id="simTanggalMulai" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                    </div>
+                    <button onclick="generateSimulasi()" class="px-6 py-2.5 bg-slate-800 text-white rounded-xl font-semibold text-sm hover:bg-slate-900 transition">Jalankan Simulasi</button>
+
+                    <div id="simulasiOutput" class="hidden space-y-4 pt-4 border-t border-slate-100">
+                        <p class="text-sm font-semibold text-slate-700" id="simulasiSummary"></p>
+                        <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left text-xs text-slate-600">
+                                <thead class="bg-slate-50 border-b border-slate-200 sticky top-0">
+                                    <tr>
+                                        <th class="p-3">Periode</th>
+                                        <th class="p-3">Tanggal</th>
+                                        <th class="p-3">Pembayaran</th>
+                                        <th class="p-3">Sisa Hutang</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="simulasiTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: RIWAYAT PEMBAYARAN -->
+            <section id="tabRiwayat" class="tab-content hidden space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">Riwayat Pembayaran</h3>
+                        <p class="text-xs text-slate-400">Catatan transaksi pembayaran hutang Anda</p>
+                    </div>
+
+                    <!-- Filter -->
+                    <div class="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 text-xs">
+                        <button onclick="filterRiwayat('semua')" class="filter-btn px-3 py-1.5 rounded-lg font-medium text-slate-600 bg-slate-100" data-filter="semua">Semua</button>
+                        <button onclick="filterRiwayat('hari_ini')" class="filter-btn px-3 py-1.5 rounded-lg font-medium text-slate-600" data-filter="hari_ini">Hari ini</button>
+                        <button onclick="filterRiwayat('minggu_ini')" class="filter-btn px-3 py-1.5 rounded-lg font-medium text-slate-600" data-filter="minggu_ini">Minggu ini</button>
+                        <button onclick="filterRiwayat('bulan_ini')" class="filter-btn px-3 py-1.5 rounded-lg font-medium text-slate-600" data-filter="bulan_ini">Bulan ini</button>
+                    </div>
+                </div>
+
+                <div id="riwayatListContainer" class="space-y-3">
+                    <!-- Loaded dynamically -->
+                </div>
+            </section>
+
+            <!-- TAB: AKUN -->
+            <section id="tabAkun" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm max-w-lg mx-auto space-y-6">
+                    <div class="text-center">
+                        <div class="w-20 h-20 bg-primary-light text-primary rounded-full flex items-center justify-center mx-auto mb-3 font-bold text-2xl">
+                            <span id="profileAvatar">U</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800" id="profileNama">-</h3>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700" id="profileStatus">AKTIF</span>
+                    </div>
+
+                    <div class="space-y-3 border-t border-slate-100 pt-4 text-sm">
+                        <div class="flex justify-between py-2 border-b border-slate-50">
+                            <span class="text-slate-400">ID User</span>
+                            <span class="font-medium text-slate-700" id="profileIdUser">-</span>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-50">
+                            <span class="text-slate-400">Username</span>
+                            <span class="font-medium text-slate-700" id="profileUsername">-</span>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-50">
+                            <span class="text-slate-400">Role Akun</span>
+                            <span class="font-medium text-slate-700" id="profileRole">-</span>
+                        </div>
+                    </div>
+
+                    <button onclick="logout()" class="w-full py-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl font-semibold text-sm transition">
+                        Keluar dari Akun
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- MOBILE BOTTOM NAVIGATION -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 flex justify-around p-2">
+            <button onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center gap-1 p-2 text-slate-400 rounded-xl" data-tab="dashboard">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Home</span>
+            </button>
+            <button onclick="switchTab('hutang')" class="nav-btn flex flex-col items-center gap-1 p-2 text-slate-400 rounded-xl" data-tab="hutang">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Hutang</span>
+            </button>
+            <button onclick="switchTab('kalkulator')" class="nav-btn flex flex-col items-center gap-1 p-2 text-slate-400 rounded-xl" data-tab="kalkulator">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Kalkulator</span>
+            </button>
+            <button onclick="switchTab('riwayat')" class="nav-btn flex flex-col items-center gap-1 p-2 text-slate-400 rounded-xl" data-tab="riwayat">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Riwayat</span>
+            </button>
+            <button onclick="switchTab('akun')" class="nav-btn flex flex-col items-center gap-1 p-2 text-slate-400 rounded-xl" data-tab="akun">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Akun</span>
+            </button>
+        </nav>
+
+        <!-- MODAL: TAMBAH HUTANG -->
+        <div id="modalAddHutang" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-bold text-slate-800">Tambah Data Hutang</h3>
+                    <button onclick="closeModalAddHutang()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form id="formAddHutang" onsubmit="handleAddHutangSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemberi Hutang *</label>
+                        <input type="text" id="addNamaPemberi" required placeholder="Contoh: Budi" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Pinjaman *</label>
+                        <input type="text" id="addKeterangan" required placeholder="Contoh: Pinjaman Usaha" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Hutang (Rp) *</label>
+                        <input type="number" id="addJumlahAwal" required placeholder="5000000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Hutang *</label>
+                            <input type="date" id="addTanggalHutang" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Jatuh Tempo *</label>
+                            <input type="date" id="addJatuhTempo" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+                        <textarea id="addCatatan" rows="2" placeholder="Catatan tambahan (opsional)" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm"></textarea>
+                    </div>
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="closeModalAddHutang()" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold">Batal</button>
+                        <button type="submit" class="px-4 py-2 bg-primary text-white rounded-xl text-xs font-semibold hover:bg-primary-dark">Simpan Hutang</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: BAYAR HUTANG -->
+        <div id="modalBayar" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                    <h3 class="font-bold text-slate-800">Bayar Hutang</h3>
+                    <button onclick="closeModalBayar()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form id="formBayar" onsubmit="handleAddBayarSubmit(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Pembayaran (Rp) *</label>
+                        <input type="number" id="bayarJumlah" required placeholder="500000" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                        <span class="text-[10px] text-slate-400" id="bayarMaxSisa">Sisa hutang: Rp0</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pembayaran *</label>
+                        <input type="date" id="bayarTanggal" required class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+                        <input type="text" id="bayarCatatan" placeholder="Contoh: Transfer BCA" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="closeModalBayar()" class="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold">Batal</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700">Simpan Pembayaran</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- LOADING SPINNER MODAL -->
+        <div id="loadingSpinner" class="hidden fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center">
+            <div class="bg-white p-4 rounded-2xl shadow-xl flex items-center gap-3">
+                <div class="w-6 h-6 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-xs font-medium text-slate-700">Memproses...</span>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="toast" class="fixed top-4 right-4 z-50 transform transition-all duration-300 translate-y-[-100px] opacity-0">
+            <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2" id="toastMessage">
+                Notification
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & GLOBAL STATE
+        // ==========================================
+        // PASTI KAN UNTUK MENGGANTI URL DI BAWAH INI DENGAN URL APPS SCRIPT ANDA
+        const API_URL = "https://script.google.com/macros/s/AKfycbwqd_placeholder_ganti_url_di_sini/exec";
+
+        let currentUser = JSON.parse(localStorage.getItem('lunasku_user')) || null;
+        let chartInstance = null;
+        let currentDetailHutangId = null;
+        let globalRiwayatData = [];
+
+        // Format Currency Rupiah
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(number || 0);
+        }
+
+        // Fetch API dengan Penanganan Redirect & Error Khas Apps Script
+        async function fetchAPI(action, payload = {}) {
+            if (API_URL.includes("placeholder_ganti_url")) {
+                document.getElementById('apiWarning').classList.remove('hidden');
+                showToast("Silakan isi API_URL Google Apps Script Anda!", "error");
+                return { success: false, message: "API URL belum dikonfigurasi." };
+            }
+
+            showLoading(true);
+            payload.idUser = currentUser ? currentUser.idUser : null;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action, payload }),
+                    redirect: 'follow'
+                });
+
+                showLoading(false);
+
+                if (!response.ok) {
+                    throw new Error(`Server status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (!result.success && result.message === "Sesi tidak valid.") {
+                    logout();
+                }
+
+                return result;
+            } catch (error) {
+                showLoading(false);
+                console.error("Fetch Error:", error);
+                showToast("Tidak dapat terhubung ke server Google Apps Script. Pastikan Web App diset ke 'Anyone'.", "error");
+                return { success: false, message: "Network Error" };
+            }
+        }
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            if (API_URL.includes("placeholder_ganti_url")) {
+                document.getElementById('apiWarning').classList.remove('hidden');
+            }
+
+            checkAuth();
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('addTanggalHutang').value = today;
+            document.getElementById('addJatuhTempo').value = today;
+            document.getElementById('bayarTanggal').value = today;
+            document.getElementById('simTanggalMulai').value = today;
+        });
+
+        function checkAuth() {
+            const loginView = document.getElementById('loginView');
+            if (currentUser) {
+                loginView.classList.add('hidden');
+                document.getElementById('userGreeting').innerText = `Halo, ${currentUser.nama}`;
+                switchTab('dashboard');
+            } else {
+                loginView.classList.remove('hidden');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+
+            const res = await fetchAPI('login', { username, password });
+            if (res.success) {
+                currentUser = res.data;
+                localStorage.setItem('lunasku_user', JSON.stringify(currentUser));
+                showToast("Login berhasil!");
+                checkAuth();
+            } else {
+                showToast(res.message || "Username atau password salah", "error");
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('lunasku_user');
+            currentUser = null;
+            location.reload();
+        }
+
+        // ==========================================
+        // NAVIGATION & TABS
+        // ==========================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-tab') === tabName;
+                btn.classList.toggle('bg-primary-light', isTarget);
+                btn.classList.toggle('text-primary', isTarget);
+                btn.classList.toggle('text-slate-600', !isTarget);
+                btn.classList.toggle('text-slate-400', !isTarget);
+            });
+
+            if (tabName === 'dashboard') {
+                document.getElementById('tabDashboard').classList.remove('hidden');
+                loadDashboardData();
+            } else if (tabName === 'hutang') {
+                document.getElementById('tabHutang').classList.remove('hidden');
+                loadHutangList();
+            } else if (tabName === 'kalkulator') {
+                document.getElementById('tabKalkulator').classList.remove('hidden');
+            } else if (tabName === 'riwayat') {
+                document.getElementById('tabRiwayat').classList.remove('hidden');
+                loadRiwayatPembayaran();
+            } else if (tabName === 'akun') {
+                document.getElementById('tabAkun').classList.remove('hidden');
+                loadUserProfile();
+            }
+        }
+
+        // ==========================================
+        // DASHBOARD
+        // ==========================================
+        async function loadDashboardData() {
+            const res = await fetchAPI('getDashboard');
+            if (res.success) {
+                const s = res.data.summary;
+                const ins = res.data.insights;
+
+                document.getElementById('dashTotalHutang').innerText = formatRupiah(s.totalHutang);
+                document.getElementById('dashTotalDibayar').innerText = formatRupiah(s.totalSudahDibayar);
+                document.getElementById('dashSisaHutang').innerText = formatRupiah(s.totalSisaHutang);
+                document.getElementById('dashJumlahHutang').innerText = s.jumlahHutangAktif;
+
+                document.getElementById('dashProgressBar').style.width = `${s.progressPelunasan}%`;
+                document.getElementById('dashProgressText').innerText = `${s.progressPelunasan}%`;
+                document.getElementById('dashInsightText').innerText = `Total hutang kamu sudah berkurang ${s.progressPelunasan}%.`;
+
+                document.getElementById('dashHutangTerbesar').innerText = ins.hutangTerbesar.nama;
+                document.getElementById('dashHutangTerbesarNominal').innerText = formatRupiah(ins.hutangTerbesar.nominal);
+
+                if (ins.hutangTerdekat) {
+                    document.getElementById('dashJatuhTempoNama').innerText = `${ins.hutangTerdekat.namaPemberi} (${ins.hutangTerdekat.keterangan})`;
+                    document.getElementById('dashJatuhTempoTgl').innerText = `Jatuh Tempo: ${ins.hutangTerdekat.jatuhTempo}`;
+                } else {
+                    document.getElementById('dashJatuhTempoNama').innerText = "Tidak ada";
+                    document.getElementById('dashJatuhTempoTgl').innerText = "-";
+                }
+
+                renderChart(s.totalSudahDibayar, s.totalSisaHutang);
+                renderRecentHutang(res.data.recentHutang);
+            }
+        }
+
+        function renderChart(dibayar, sisa) {
+            const ctx = document.getElementById('debtChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Sudah Dibayar', 'Sisa Hutang'],
+                    datasets: [{
+                        data: [dibayar, sisa],
+                        backgroundColor: ['#10B981', '#F59E0B'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function renderRecentHutang(list) {
+            const container = document.getElementById('recentHutangContainer');
+            if (!list || list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada data hutang aktif.</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => `
+                <div onclick="openDetailHutang('${item.idHutang}')" class="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer transition flex justify-between items-center text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800">${item.namaPemberi}</p>
+                        <span class="text-slate-400">${item.keterangan}</span>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-slate-800">${formatRupiah(item.sisaHutang)}</p>
+                        <span class="text-amber-600 font-medium">Jt Tempo: ${item.jatuhTempo}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // DATA HUTANG & DETAIL
+        // ==========================================
+        async function loadHutangList() {
+            const res = await fetchAPI('getHutangList');
+            if (res.success) {
+                const container = document.getElementById('hutangListContainer');
+                if (res.data.length === 0) {
+                    container.innerHTML = `<p class="col-span-full text-center text-slate-400 text-xs py-8">Belum ada hutang dicatat.</p>`;
+                    return;
+                }
+
+                container.innerHTML = res.data.map(item => {
+                    const progress = item.jumlahAwal > 0 ? Math.round((item.totalDibayar / item.jumlahAwal) * 100) : 0;
+                    const isLunas = item.status === "LUNAS";
+
+                    return `
+                        <div onclick="openDetailHutang('${item.idHutang}')" class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition cursor-pointer space-y-3">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-base">${item.namaPemberi}</h4>
+                                    <span class="text-xs text-slate-400">${item.keterangan}</span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${isLunas ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                    ${item.status}
+                                </span>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span class="text-slate-400">Sisa Hutang</span>
+                                    <span class="text-slate-800">${formatRupiah(item.sisaHutang)}</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-primary h-full rounded-full" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center text-[11px] text-slate-400 pt-1 border-t border-slate-50">
+                                <span>Awal: ${formatRupiah(item.jumlahAwal)}</span>
+                                <span>Jt Tempo: ${item.jatuhTempo}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        async function openDetailHutang(idHutang) {
+            currentDetailHutangId = idHutang;
+            const res = await fetchAPI('getDetailHutang', { idHutang });
+
+            if (res.success) {
+                const h = res.data.hutang;
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById('tabDetailHutang').classList.remove('hidden');
+
+                document.getElementById('detailNamaPemberi').innerText = h.namaPemberi;
+                document.getElementById('detailKeterangan').innerText = h.keterangan;
+                document.getElementById('detailJumlahAwal').innerText = formatRupiah(h.jumlahAwal);
+                document.getElementById('detailTotalDibayar').innerText = formatRupiah(h.totalDibayar);
+                document.getElementById('detailSisaHutang').innerText = formatRupiah(h.sisaHutang);
+                document.getElementById('detailTanggalHutang').innerText = h.tanggalHutang;
+                document.getElementById('detailJatuhTempo').innerText = h.jatuhTempo;
+                document.getElementById('detailCatatan').innerText = h.catatan || "-";
+
+                const progress = h.jumlahAwal > 0 ? Math.round((h.totalDibayar / h.jumlahAwal) * 100) : 0;
+                document.getElementById('detailProgressBar').style.width = `${progress}%`;
+                document.getElementById('detailProgressText').innerText = `${progress}%`;
+
+                const badge = document.getElementById('detailStatusBadge');
+                badge.innerText = h.status;
+                badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${h.status === 'LUNAS' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`;
+
+                const listBayarContainer = document.getElementById('detailRiwayatBayarList');
+                if (res.data.riwayatPembayaran.length === 0) {
+                    listBayarContainer.innerHTML = `<p class="text-xs text-slate-400 py-2">Belum ada riwayat pembayaran.</p>`;
+                } else {
+                    listBayarContainer.innerHTML = res.data.riwayatPembayaran.map(b => `
+                        <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center text-xs">
+                            <div>
+                                <p class="font-bold text-slate-800">${formatRupiah(b.jumlahBayar)}</p>
+                                <span class="text-slate-400">${b.catatan || 'Tanpa catatan'}</span>
+                            </div>
+                            <span class="text-slate-500 font-medium">${b.tanggalBayar}</span>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        // ==========================================
+        // ADD HUTANG & PEMBAYARAN HANDLERS
+        // ==========================================
+        function openModalAddHutang() { document.getElementById('modalAddHutang').classList.remove('hidden'); }
+        function closeModalAddHutang() { document.getElementById('modalAddHutang').classList.add('hidden'); }
+
+        async function handleAddHutangSubmit(e) {
+            e.preventDefault();
+            const payload = {
+                namaPemberi: document.getElementById('addNamaPemberi').value,
+                keterangan: document.getElementById('addKeterangan').value,
+                jumlahAwal: document.getElementById('addJumlahAwal').value,
+                tanggalHutang: document.getElementById('addTanggalHutang').value,
+                jatuhTempo: document.getElementById('addJatuhTempo').value,
+                catatan: document.getElementById('addCatatan').value
+            };
+
+            const res = await fetchAPI('addHutang', payload);
+            if (res.success) {
+                showToast("Hutang berhasil disimpan!");
+                closeModalAddHutang();
+                document.getElementById('formAddHutang').reset();
+                loadHutangList();
+            } else {
+                showToast(res.message, "error");
+            }
+        }
+
+        function openModalBayar() {
+            const sisaText = document.getElementById('detailSisaHutang').innerText;
+            document.getElementById('bayarMaxSisa').innerText = `Sisa hutang saat ini: ${sisaText}`;
+            document.getElementById('modalBayar').classList.remove('hidden');
+        }
+        function closeModalBayar() { document.getElementById('modalBayar').classList.add('hidden'); }
+
+        async function handleAddBayarSubmit(e) {
+            e.preventDefault();
+            const payload = {
+                idHutang: currentDetailHutangId,
+                jumlahBayar: document.getElementById('bayarJumlah').value,
+                tanggalBayar: document.getElementById('bayarTanggal').value,
+                catatan: document.getElementById('bayarCatatan').value
+            };
+
+            const res = await fetchAPI('addPembayaran', payload);
+            if (res.success) {
+                showToast("Pembayaran berhasil ditambahkan!");
+                closeModalBayar();
+                document.getElementById('formBayar').reset();
+                openDetailHutang(currentDetailHutangId);
+            } else {
+                showToast(res.message, "error");
+            }
+        }
+
+        // ==========================================
+        // KALKULATOR & SIMULASI
+        // ==========================================
+        function toggleCalcInputs() {
+            const mode = document.getElementById('calcMode').value;
+            const label = document.getElementById('calcInputLabel');
+
+            if (mode === 'mode1') label.innerText = "Cicilan Per Bulan (Rp)";
+            else if (mode === 'mode2') label.innerText = "Target Waktu (Bulan)";
+            else if (mode === 'mode3') label.innerText = "Cicilan Per Minggu (Rp)";
+            else if (mode === 'mode4') label.innerText = "Cicilan Per Hari (Rp)";
+        }
+
+        function hitungKalkulator() {
+            const sisa = Number(document.getElementById('calcSisaHutang').value);
+            const mode = document.getElementById('calcMode').value;
+            const inputVal = Number(document.getElementById('calcInputVal').value);
+            const resBox = document.getElementById('calcResultBox');
+            const resText = document.getElementById('calcResultText');
+
+            if (!sisa || !inputVal || sisa <= 0 || inputVal <= 0) {
+                showToast("Masukkan nilai valid", "error");
+                return;
+            }
+
+            resBox.classList.remove('hidden');
+
+            if (mode === 'mode1') {
+                const bulan = Math.ceil(sisa / inputVal);
+                resText.innerText = `Estimasi lunas dalam ${bulan} Bulan`;
+            } else if (mode === 'mode2') {
+                const cicilan = Math.ceil(sisa / inputVal);
+                resText.innerText = `Minimal cicilan: ${formatRupiah(cicilan)} / bulan`;
+            } else if (mode === 'mode3') {
+                const minggu = Math.ceil(sisa / inputVal);
+                resText.innerText = `Estimasi lunas dalam ${minggu} Minggu`;
+            } else if (mode === 'mode4') {
+                const hari = Math.ceil(sisa / inputVal);
+                resText.innerText = `Estimasi lunas dalam ${hari} Hari`;
+            }
+        }
+
+        function generateSimulasi() {
+            const sisa = Number(document.getElementById('simSisaHutang').value);
+            const cicilan = Number(document.getElementById('simCicilan').value);
+            const tglMulaiStr = document.getElementById('simTanggalMulai').value;
+
+            if (!sisa || !cicilan || !tglMulaiStr) {
+                showToast("Lengkapi data simulasi", "error");
+                return;
+            }
+
+            let sisaCurrent = sisa;
+            let currentTgl = new Date(tglMulaiStr);
+            let bulan = 0;
+            let rowsHtml = '';
+
+            while (sisaCurrent > 0) {
+                bulan++;
+                let bayar = cicilan;
+                if (bayar > sisaCurrent) bayar = sisaCurrent;
+
+                sisaCurrent -= bayar;
+                const tglFormatted = currentTgl.toISOString().split('T')[0];
+
+                rowsHtml += `
+                    <tr>
+                        <td class="p-3 font-medium">Bulan ${bulan}</td>
+                        <td class="p-3">${tglFormatted}</td>
+                        <td class="p-3 font-semibold text-emerald-600">${formatRupiah(bayar)}</td>
+                        <td class="p-3 font-bold text-slate-800">${formatRupiah(sisaCurrent)}</td>
+                    </tr>
+                `;
+
+                currentTgl.setMonth(currentTgl.getMonth() + 1);
+            }
+
+            document.getElementById('simulasiOutput').classList.remove('hidden');
+            document.getElementById('simulasiSummary').innerText = `Dengan cicilan ${formatRupiah(cicilan)}/bulan, hutang diperkirakan lunas dalam ${bulan} bulan.`;
+            document.getElementById('simulasiTableBody').innerHTML = rowsHtml;
+        }
+
+        // ==========================================
+        // RIWAYAT PEMBAYARAN
+        // ==========================================
+        async function loadRiwayatPembayaran() {
+            const res = await fetchAPI('getRiwayatPembayaran');
+            if (res.success) {
+                globalRiwayatData = res.data;
+                filterRiwayat('semua');
+            }
+        }
+
+        function filterRiwayat(filterType) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-filter') === filterType;
+                btn.classList.toggle('bg-slate-100', isTarget);
+                btn.classList.toggle('font-bold', isTarget);
+            });
+
+            const container = document.getElementById('riwayatListContainer');
+            const now = new Date();
+
+            let filtered = globalRiwayatData.filter(item => {
+                const itemDate = new Date(item.rawTanggal);
+                if (filterType === 'hari_ini') {
+                    return itemDate.toDateString() === now.toDateString();
+                } else if (filterType === 'minggu_ini') {
+                    const oneWeekAgo = new Date();
+                    oneWeekAgo.setDate(now.getDate() - 7);
+                    return itemDate >= oneWeekAgo;
+                } else if (filterType === 'bulan_ini') {
+                    return itemDate.getMonth() === now.getMonth() && itemDate.getFullYear() === now.getFullYear();
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Tidak ada riwayat pembayaran untuk filter ini.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800 text-sm">${formatRupiah(item.jumlahBayar)}</p>
+                        <p class="text-slate-500 mt-0.5">Bayar hutang ${item.namaPemberi} (${item.keterangan})</p>
+                        <span class="text-[10px] text-slate-400">${item.catatan || '-'}</span>
+                    </div>
+                    <span class="text-slate-400 font-medium">${item.tanggalBayar}</span>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // AKUN PROFILE
+        // ==========================================
+        async function loadUserProfile() {
+            const res = await fetchAPI('getUserProfile');
+            if (res.success) {
+                const u = res.data;
+                document.getElementById('profileAvatar').innerText = u.nama.charAt(0).toUpperCase();
+                document.getElementById('profileNama').innerText = u.nama;
+                document.getElementById('profileIdUser').innerText = u.idUser;
+                document.getElementById('profileUsername').innerText = u.username;
+                document.getElementById('profileRole').innerText = u.role || "USER";
+            }
+        }
+
+        // ==========================================
+        // UTILS: TOAST & LOADING
+        // ==========================================
+        function showLoading(show) {
+            document.getElementById('loadingSpinner').classList.toggle('hidden', !show);
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+
+            toastMsg.innerText = message;
+            toastMsg.className = `px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 ${type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-800 text-white'}`;
+
+            toast.classList.remove('translate-y-[-100px]', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-100px]', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
